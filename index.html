@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexora Store — Tienda Online</title>
+  <style>
+    :root { --bg: #0f1115; --card: #171a21; --txt: #f3f4f6; --muted: #9ca3af; --accent: #f97316; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--txt); }
+    header { padding: 18px 20px; border-bottom: 1px solid #262b36; display: flex; justify-content: space-between; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding: 20px; }
+    .card { background: var(--card); border: 1px solid #262b36; border-radius: 12px; padding: 16px; }
+    .price { color: var(--accent); font-weight: 700; margin: 8px 0; }
+    button { background: var(--accent); color: #fff; border: 0; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    #cartBar { position: fixed; bottom: 0; left: 0; right: 0; background: #14171d; border-top: 1px solid #2b3140; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Nexora Store</strong>
+    <span id="shippingBadge">Envíos en Cuba</span>
+  </header>
+
+  <main class="grid" id="catalog"></main>
+
+  <div id="cartBar">
+    <span id="cartSummary">Carrito: 0 art. — $0 USD</span>
+    <button onclick="checkoutWhatsApp()">Pedir por WhatsApp</button>
+  </div>
+
+  <script>
+    const STORE_CONFIG = {
+      name: "Nexora Store",
+      whatsapp: "5350000000",
+      payments: ["Efectivo USD", "Efectivo en La Habana", "Transfermóvil CUP", "MLC", "USDT TRC20", "QvaPay"]
+    };
+
+    const PRODUCTS = [
+      { id: 1, title: "Producto de prueba 1", priceUSD: 25, desc: "Edita este catálogo en PRODUCTS." },
+      { id: 2, title: "Producto de prueba 2", priceUSD: 40, desc: "Entrega coordinada por provincias." }
+    ];
+
+    let cart = JSON.parse(localStorage.getItem("nexora_cart") || "[]");
+
+    function renderCatalog() {
+      const el = document.getElementById("catalog");
+      el.innerHTML = PRODUCTS.map(p => `
+        <article class="card">
+          <h3>${p.title}</h3>
+          <p style="color:var(--muted);font-size:14px">${p.desc}</p>
+          <div class="price">$${p.priceUSD} USD</div>
+          <button onclick="addToCart(${p.id})">Agregar</button>
+        </article>
+      `).join("");
+      updateCart();
+    }
+
+    function addToCart(id) {
+      const item = PRODUCTS.find(p => p.id === id);
+      if (!item) return;
+      cart.push(item);
+      localStorage.setItem("nexora_cart", JSON.stringify(cart));
+      updateCart();
+    }
+
+    function updateCart() {
+      const total = cart.reduce((s, p) => s + p.priceUSD, 0);
+      document.getElementById("cartSummary").textContent = `Carrito: ${cart.length} art. — $${total} USD`;
+    }
+
+    function checkoutWhatsApp() {
+      if (!cart.length) return alert("Agrega al menos un producto.");
+      const lines = cart.map(p => `- ${p.title} ($${p.priceUSD} USD)`).join("%0A");
+      const total = cart.reduce((s, p) => s + p.priceUSD, 0);
+      const pays = STORE_CONFIG.payments.join(", ");
+      const msg = `Hola ${STORE_CONFIG.name}, quiero pedir:%0A${lines}%0ATotal: $${total} USD%0APagos disponibles: ${pays}`;
+      window.open(`https://wa.me/${STORE_CONFIG.whatsapp}?text=${msg}`, "_blank");
+    }
+
+    renderCatalog();
+  </script>
+</body>
+</html>
